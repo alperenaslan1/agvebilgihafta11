@@ -1,6 +1,13 @@
 # 10 dakikalık demo senaryosu
 
-Ön hazırlık (demodan önce, süreye dahil değil): Docker Desktop açık, `.venv` kurulu, `data/processed/` hazır, `results/` taraması bitmiş. İmajlar bir kez derlenmiş olsun (`bash scripts/run_demo.sh up` bir kez çalıştırılıp `down` ile kapatılabilir).
+Ön hazırlık (demodan önce, süreye dahil değil): Docker Desktop açık, `.venv` kurulu, `data/processed/` hazır, `results/` taraması bitmiş. Sıradaki iki komut çalıştırılmış olsun (onnx_bench, `results/onnx/` dosyalarını ve `mu_star.json` gerektirir; ardından report_tables onnx tablosunu ve şeklini üretir):
+
+```bash
+.venv/Scripts/python -m fliot.onnx_bench --results results --scheme a0.1 --seed 0
+.venv/Scripts/python -m fliot.report_tables --results results --evidence evidence --data data/processed --out report
+```
+
+Docker için: İmajlar bir kez derlenmiş olsun (`bash scripts/run_demo.sh up` bir kez çalıştırılıp `down` ile kapatılabilir).
 
 ## 0:00–1:00 Mimari (1 dk)
 
@@ -37,12 +44,11 @@ bash scripts/run_demo.sh s4
 ```bash
 bash scripts/run_demo.sh s5
 docker logs fleet-gw | grep -E "10\.10\.0\.6[67]"
-bash scripts/run_demo.sh s6
 ```
 
 - Göster: rogue-nocert TLS doğrulama hatası (`CERTIFICATE_VERIFY_FAILED`), rogue-nokey için 401/412 ret yanıtları, 2xx sayısı 0.
 - Göster: Wireshark'ta `evidence/s6_insecure.pcap` içinde açık metin `POST /v1/fleet/` ve protobuf gövdesi; `evidence/s6_tls.pcap` içinde yalnız TLS kayıtları.
-- Not: `s6` iki kez `down`/`up` yapar ve uzun sürer; canlıda yalnız `s5` çalıştırıp S6 için önceden alınmış pcap'leri açmak önerilir.
+- Not: `bash scripts/run_demo.sh s6` iki kez `down`/`up` yapar ve uzun sürer; canlıda çalıştırılmaz, önceden üretilmiş `evidence/s6_*.pcap` dosyaları açılır.
 
 ## 8:00–10:00 ONNX tahmin ve benchmark (2 dk)
 

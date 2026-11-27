@@ -37,14 +37,14 @@ Metni kullanıcı yazar. Her başlığın altında yalnız konacak tablo, şekil
 - S4 kanıtı: `evidence/s4.json`, `evidence/s4_run.log`, `evidence/s4_superlink.log`.
 - S5 kanıtı: `evidence/s5.json`, `evidence/s5_rogue-nocert.log`, `evidence/s5_rogue-nokey.log`, `evidence/s5_fleet_gw.log`.
 - S6 kanıtı: `evidence/s6.json`, `evidence/s6_tls.pcap`, `evidence/s6_insecure.pcap`, Wireshark ekran görüntüsü (`POST /v1/fleet/` yalnız TLS'siz pcap'te okunur).
-- S8 kanıtı: `evidence/s8.json`, `evidence/s8_predict.log` (p50, p95), `evidence/s8_internet.log`, `evidence/s8_fw_forward.log`, `evidence/s8_fw_drops.log`.
+- S8 kanıtı: `evidence/s8.json`, `evidence/s8_predict.log` (p50, p95), `evidence/s8_internet.log`, `evidence/s8_control_from_edge.log`, `evidence/s8_fw_forward.log`, `evidence/s8_fw_drops.log`.
 - Hipotez tutmayan sonuçlar, olduğu gibi raporlanır.
 
 ## 5. Sınırlılıklar
 
 - Merkezi scaler (yalnız train'den hesaplanır, istemci başına scaler yok).
 - `mean_label_run_length` bulgusu: her pcap CSV tek etiketli; zamansal sıra doğrulanmadı, GRU pencereleri dosya içi sırayı korur. Kanıt: `data/processed/meta.json`.
-- Küçük sınıflar: Web (~2.5 bin pencere) ve BruteForce (~1.3 bin pencere). Kanıt: sınıf başına F1 ve sınıf dağılımı.
+- Küçük sınıflar: Web (~2.5 bin pencere) ve BruteForce (~1.3 bin pencere). Kanıt: `data/processed/meta.json` içindeki `class_counts`.
 - Uygulama konteynerinde kalan NET_ADMIN: yalnız rota adımında kullanılır, sonra `setpriv` ile bırakılır; fw konteyneri root + NET_ADMIN çalışır. Kanıt: `deploy/bin/entrypoint.sh`.
 - Tek laptop CPU'su; tarama geliştirmeyle eşzamanlı koştu, süre ölçümlerinde gürültü var. Kanıt: `results/timings.csv`.
 - INT8'e çevrilen op sayısı: GRU'da yalnız son FC başı nicemlenir, GRU çekirdeği FP32. Kanıt: `results/onnx/benchmark.csv`, `results/onnx/parity.json`.
@@ -53,7 +53,7 @@ Metni kullanıcı yazar. Her başlığın altında yalnız konacak tablo, şekil
 
 ## 6. Sonuç
 
-- Tablo: `report/tables/scenarios.md` özet satırı (geçen ve başarısız senaryo sayısı).
+- Tablo: `report/tables/scenarios.md` (8 senaryo satırı; geçen ve başarısız sayısı `sonuc` sütunu sayılarak yazılır).
 - Referans: `report/tables/main_results.md` ve `report/tables/onnx.md` anahtar sayıları.
 - Kanıt: hipotezlerin (S2, S3) desteklenip desteklenmediği, ilgili eğri ve tablo.
 
