@@ -58,7 +58,7 @@ Rubric altyapı ve kanıt odaklı. Bu yüzden FL yalnızca tek süreçte simüle
 ### 5.1 Teknoloji (benim kararım)
 - **Çalışma ortamı:** tüm geliştirme ve deneyler WSL2 Ubuntu içinde yapılır. Script'ler bash ile yazılır.
   - Gerekçe: Docker Desktop zaten WSL2 istiyor. Flower simulation'ın (Ray) yerel Windows desteği sınırlı.
-- Python 3.11, PyTorch (CPU), `flwr[simulation]` (deployment için superlink/supernode).
+- Python 3.12, PyTorch (CPU), `flwr[simulation]` (deployment için superlink/supernode).
 - `onnx`, `onnxruntime`, `onnxruntime.quantization`.
 - `scikit-learn`, `pandas`, `pyarrow`, `matplotlib`, `pytest`.
 - Sürümler `requirements.txt` içinde sabitlenir.

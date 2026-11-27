@@ -26,7 +26,7 @@ docker exec supernode-1 ip route
 
 - Göster: demo CA ve 5 anahtar üretimi, `flwr supernode register` çıktısı, servis IP'leri.
 - Göster: fw FORWARD zinciri (varsayılan DROP, iki ACCEPT kuralı).
-- Göster: supernode-1'de varsayılan rota yok, yalnız zon rotaları.
+- Göster: supernode-1'de varsayılan rota fw (`default via 10.10.0.254`); internete giden paket fw FORWARD DROP ile düşer.
 
 ## 3:00–6:00 Canlı birkaç turluk FL ve istemci düşürme (3 dk)
 

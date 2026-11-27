@@ -101,23 +101,28 @@ def _s1(pr):
         return NOT_RUN, "IID/merkezi koşular eksik"
     worst = max(d for _, d in diffs)
     txt = ", ".join(f"{m}: {d:.4f}" for m, d in diffs)
-    return ("Geçti" if worst <= 0.02 else "Kaldı"), f"En büyük macro-F1 farkı: {txt}"
+    n = pr[pr.strategy == "fedavg"].groupby(["model", "scheme"]).seed.nunique().min()
+    return ("Geçti" if worst <= 0.02 else "Kaldı"), f"En büyük macro-F1 farkı: {txt} (n={n} seed)"
 
 
 def _s2(pr):
-    parts, holds = [], []
+    parts, holds, worse = [], [], []
     for model in sorted(pr.model.unique()):
         a = pr[(pr.model == model) & (pr.scheme == "a0.1") & (pr.strategy == "fedavg")].set_index("seed")
         p = pr[(pr.model == model) & (pr.scheme == "a0.1") & (pr.strategy == "fedprox")].set_index("seed")
         if a.empty or p.empty:
             continue
         d = (p.f1 - a.f1).dropna()
-        holds.append(p.f1.mean() >= a.f1.mean())
-        parts.append(f"{model}: Δ(fedprox−fedavg)={_ms(d) if len(d) else 'n/a'}; "
+        dm = d.mean() if len(d) else 0.0
+        thr = max(d.std(ddof=0) if len(d) else 0.0, 0.005)  # gain must beat seed noise (floor for n=1)
+        holds.append(dm > thr and p.std5.mean() <= a.std5.mean())
+        worse.append(dm < -thr or (dm > thr and not holds[-1]))  # F1 gain without stability is not the hypothesis
+        parts.append(f"{model}: Δ(fedprox−fedavg)={_ms(d) if len(d) else 'n/a'} (n={len(d)} seed); "
                      f"son5 std fedavg={a.std5.mean():.4f}, fedprox={p.std5.mean():.4f}")
     if len(holds) < pr.model.nunique() or not holds:
         return NOT_RUN, "a0.1 koşuları eksik"
-    return ("Hipotez tuttu" if all(holds) else "Hipotez tutmadı"), "; ".join(parts)
+    v = "Hipotez tuttu" if all(holds) else "Hipotez tutmadı" if any(worse) else "Fark gürültü içinde"
+    return v, "; ".join(parts)
 
 
 def _s3(results, runs):
@@ -135,15 +140,23 @@ def _s7(results):
         return NOT_RUN, "results/onnx eksik"
     par = json.loads((d / "parity.json").read_text())
     bm = pd.read_csv(d / "benchmark.csv")
+    if not par or bm.empty:
+        return NOT_RUN, "parity/benchmark boş"
     par_ok = all(v["max_abs_diff"] < 1e-4 and v["argmax_match"] == 1.0 for v in par.values())
     worst_par = max(v["max_abs_diff"] for v in par.values())
-    drops, ok = [], par_ok
+    big = bm[bm.batch >= 32] if (bm.batch >= 32).any() else bm  # latency compared at batch>=32
+    drops, ratios, ok = [], [], par_ok
     for (model, strat), g in bm.groupby(["model", "strategy"]):
         f = g[g.variant == "onnx_fp32"].macro_f1.mean()
         q = g[g.variant == "onnx_int8"].macro_f1.mean()
         drops.append(f"{strat}_{model}: {f - q:.4f}")
         ok = ok and (f - q) < 0.01
-    return ("Geçti" if ok else "Kaldı"), f"max|Δlogit|={worst_par:.2e}; INT8 macro-F1 kaybı: {', '.join(drops)}"
+        b = big[(big.model == model) & (big.strategy == strat)]
+        r = b[b.variant == "onnx_int8"].p50_ms.median() / b[b.variant == "onnx_fp32"].p50_ms.median()
+        ratios.append(f"{strat}_{model}: {r:.2f}")
+        ok = ok and r < 1
+    return ("Geçti" if ok else "Kaldı"), (f"max|Δlogit|={worst_par:.2e}; INT8 macro-F1 kaybı: {', '.join(drops)}; "
+                                        f"INT8/FP32 p50 oranı: {', '.join(ratios)}")
 
 
 def _evidence(evidence: Path, sid: str):

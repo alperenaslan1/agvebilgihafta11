@@ -1,7 +1,7 @@
 {
   "id": "S5",
-  "expected": "Sertifikas\u0131z ve kay\u0131ts\u0131z anahtarl\u0131 SuperNode 30 sn i\u00e7inde ba\u011flanamaz; ba\u011flant\u0131 reddedilir",
-  "actual": "rogue-nocert (CA yok, TLS hatas\u0131): \u001b[91mERROR \u001b[0m:     SSL/TLS handshake error detected. ; rogue-nokey (kay\u0131ts\u0131z anahtar): Failed to initialize the connection to the SuperLink. ; gateway'de rogue-nokey'e 401/412 ret: 1; rogue'lara 2xx yan\u0131t: 0",
+  "expected": "Sertifikas\u0131z ve anahtars\u0131z SuperNode 30 sn i\u00e7inde ba\u011flanamaz; ba\u011flant\u0131 reddedilir",
+  "actual": "rogue-nocert (CA yok, TLS hatas\u0131): \u001b[91mERROR \u001b[0m:     SSL/TLS handshake error detected. ; rogue-nokey (anahtars\u0131z): Failed to initialize the connection to the SuperLink. ; gateway'de rogue-nokey'e 401/412 ret: 1; rogue'lara 2xx yan\u0131t: 0",
   "passed": true,
   "artifacts": [
     "evidence/s5_rogue-nocert.log",

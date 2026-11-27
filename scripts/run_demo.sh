@@ -146,8 +146,8 @@ cmd_s5() {
   ok2xx=$(grep -Ec '^10\.10\.0\.6[67] .*" 2[0-9]{2} ' evidence/s5_fleet_gw.log || true)
   rej=$(grep -Ec '^10\.10\.0\.67 .*" (401|412) ' evidence/s5_fleet_gw.log || true)
   if [[ -n $e1 && -n $e2 && $ok2xx == 0 && $rej -gt 0 ]]; then passed=true; fi
-  evidence S5 "$passed" "Sertifikasız ve kayıtsız anahtarlı SuperNode 30 sn içinde bağlanamaz; bağlantı reddedilir" \
-    "rogue-nocert (CA yok, TLS hatası): ${e1:-TLS hata satırı yok}; rogue-nokey (kayıtsız anahtar): ${e2:-hata satırı yok}; gateway'de rogue-nokey'e 401/412 ret: $rej; rogue'lara 2xx yanıt: $ok2xx" \
+  evidence S5 "$passed" "Sertifikasız ve anahtarsız SuperNode 30 sn içinde bağlanamaz; bağlantı reddedilir" \
+    "rogue-nocert (CA yok, TLS hatası): ${e1:-TLS hata satırı yok}; rogue-nokey (anahtarsız): ${e2:-hata satırı yok}; gateway'de rogue-nokey'e 401/412 ret: $rej; rogue'lara 2xx yanıt: $ok2xx" \
     evidence/s5_rogue-nocert.log evidence/s5_rogue-nokey.log evidence/s5_fleet_gw.log evidence/s5_superlink.log evidence/s5_tls.pcap
 }
 

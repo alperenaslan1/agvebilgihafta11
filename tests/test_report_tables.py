@@ -63,7 +63,7 @@ def test_main_writes_all_tables(tmp_path):
     res = _fake(tmp_path, 0.9, 0.91)
     onnx = res / "onnx"
     onnx.mkdir()
-    rows = [{"variant": v, "model": m, "strategy": "fedavg", "batch": 1, "threads": 1, "p50_ms": 1, "p95_ms": 2,
+    rows = [{"variant": v, "model": m, "strategy": "fedavg", "batch": 1, "threads": 1, "p50_ms": 0.5 if v == "onnx_int8" else 1, "p95_ms": 2,
              "p99_ms": 3, "throughput_sps": 10, "accuracy": 0.9, "macro_f1": f1, "size_kb": 5}
             for m in ("mlp",) for v, f1 in (("torch_fp32", 0.9), ("onnx_fp32", 0.9), ("onnx_int8", 0.895))]
     pd.DataFrame(rows).to_csv(onnx / "benchmark.csv", index=False)
@@ -132,10 +132,10 @@ def test_s2_hypothesis_fails(tmp_path):
     assert r.sonuc == "Hipotez tutmadı" and "mlp" in r.gerceklesen and "gru" in r.gerceklesen
 
 
-def _onnx(res, int8_f1, diff):
+def _onnx(res, int8_f1, diff, int8_p50=0.5):
     d = res / "onnx"
     d.mkdir()
-    pd.DataFrame([{"variant": v, "model": "mlp", "strategy": "fedavg", "batch": 1, "threads": 1, "p50_ms": 1,
+    pd.DataFrame([{"variant": v, "model": "mlp", "strategy": "fedavg", "batch": 1, "threads": 1, "p50_ms": 1 if v == "onnx_fp32" else int8_p50,
                    "p95_ms": 2, "p99_ms": 3, "throughput_sps": 1, "accuracy": f, "macro_f1": f, "size_kb": 1}
                   for v, f in (("onnx_fp32", 0.9), ("onnx_int8", int8_f1))]).to_csv(d / "benchmark.csv", index=False)
     (d / "parity.json").write_text(json.dumps({"fedavg_mlp": {"max_abs_diff": diff, "argmax_match": 1.0}}))
@@ -160,3 +160,21 @@ def test_main_results_rounds_to_target(tmp_path):
     mr = rt.main_results(rt.load_runs(tmp_path), None).set_index(["strateji", "şema"])
     assert mr.loc[("fedavg", "iid"), "hedefe tur"] == "2.5"
     assert mr.loc[("fedavg", "a0.1"), "hedefe tur"] == "—"
+
+
+def test_s2_tie_is_noise(tmp_path):
+    res = _fake(tmp_path, 0.9, 0.9, a01=(0.6000, 0.6002))
+    assert _row(rt.scenario_table(res, tmp_path / "ev"), "S2").sonuc == "Fark gürültü içinde"
+
+
+def test_s7_latency_and_empty(tmp_path):
+    res = _fake(tmp_path, 0.9, 0.9)
+    _onnx(res, 0.895, 1e-6, int8_p50=2)  # int8 slower
+    r = _row(rt.scenario_table(res, tmp_path / "ev"), "S7")
+    assert r.sonuc == "Kaldı" and "oranı" in r.gerceklesen
+    (tmp_path / "e").mkdir()
+    res2 = _fake(tmp_path / "e", 0.9, 0.9)
+    (res2 / "onnx").mkdir()
+    (res2 / "onnx" / "parity.json").write_text("{}")
+    pd.DataFrame(columns=["variant"]).to_csv(res2 / "onnx" / "benchmark.csv", index=False)
+    assert _row(rt.scenario_table(res2, tmp_path / "ev"), "S7").sonuc == "Koşulmadı"

@@ -90,3 +90,19 @@ def test_huge_int_returns_400(running_server):
     r = req(running_server, "POST", "/predict", json.dumps({"features": [[10**400] * 39]}).encode())
     assert r.status == 400
     assert req(running_server, "GET", "/health").status == 200
+
+
+CRLF = bytes([13, 10])
+
+
+def test_stalled_connection_times_out(running_server, monkeypatch):
+    import socket
+    import time
+    s = socket.create_connection(("127.0.0.1", running_server.server_address[1]))
+    s.sendall(b"POST /predict HTTP/1.1" + CRLF + b"Content-Length: 1000" + CRLF + CRLF + b"{")
+    assert req(running_server, "GET", "/health").status == 200  # others still served
+    s.settimeout(15)
+    t0 = time.time()
+    assert s.recv(10) == b""  # server closed the stalled connection
+    assert time.time() - t0 < 13
+    s.close()

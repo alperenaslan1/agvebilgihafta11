@@ -10,7 +10,7 @@
 - Aynı uygulama `deploy/` altındaki Docker Compose ile superlink/supernode olarak dağıtık çalışır. Bu kurulumda iptables firewall konteyneri, TLS ve node kimlik doğrulaması vardır.
 - Demo script'i kanıtları `evidence/*.json` olarak yazar. `report_tables.py` beklenen/gerçekleşen tablosunu bu dosyalardan ve `results/` klasöründen üretir.
 
-**Tech Stack:** Python 3.11, PyTorch (CPU), flwr[simulation], onnx, onnxruntime, scikit-learn, pandas, pyarrow, matplotlib, pytest, Docker Compose, iptables, openssl, tcpdump.
+**Tech Stack:** Python 3.12, PyTorch (CPU), flwr[simulation], onnx, onnxruntime, scikit-learn, pandas, pyarrow, matplotlib, pytest, Docker Compose, iptables, openssl, tcpdump.
 
 **Spec:** `docs/superpowers/specs/2026-11-26-fl-iot-fedprox-design.md`
 

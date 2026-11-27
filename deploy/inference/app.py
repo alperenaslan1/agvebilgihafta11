@@ -47,6 +47,8 @@ def make_server(model_path, scaler_path, host="0.0.0.0", port=8000) -> Threading
         raise ValueError(f"scaler must have {F} entries")
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 10  # drop stalled/slow-loris connections
+
         def _send(self, code, obj):
             data = json.dumps(obj).encode()
             self.send_response(code)

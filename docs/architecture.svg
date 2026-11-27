@@ -57,7 +57,7 @@
   <text x="140" y="448" text-anchor="middle" fill="#111111" font-size="11">rotalar yalnız fw üzerinden</text>
   <rect x="240" y="415" width="330" height="42" rx="4" fill="#ffffff" stroke="#b00020" stroke-dasharray="5,3"/>
   <text x="405" y="432" text-anchor="middle" fill="#111111" font-size="12">S5 saldırganları (profil rogue): 10.10.0.66 sertifikasız,</text>
-  <text x="405" y="448" text-anchor="middle" fill="#111111" font-size="12">10.10.0.67 kayıtsız anahtarlı</text>
+  <text x="405" y="448" text-anchor="middle" fill="#111111" font-size="12">10.10.0.67 anahtarsız</text>
 
   <!-- fw core -->
   <rect x="660" y="320" width="260" height="120" rx="8" fill="#fde8ec" stroke="#b00020" stroke-width="2"/>

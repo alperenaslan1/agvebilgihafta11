@@ -134,7 +134,7 @@ Trafik akışları:
 | `user: "0"` + entrypoint düşürme | uygulama konteynerleri | Rota eklemek için kısa süre root; servis non-root (10001) çalışır. İmaj varsayılanı `USER app` |
 | `security_opt: no-new-privileges` | tüm servisler | setuid ile yetki yükseltmeyi engeller |
 | `cap_add: NET_ADMIN, NET_RAW`, `ip_forward=1` | fw | iptables ve NFLOG dinleyicisi; üç zon arasında yönlendirme |
-| `ROUTES` ortam değişkeni, varsayılan rota yok | uygulama konteynerleri | Yalnız zon alt ağları fw üzerinden gider; internet rotası hiç yoktur |
+| `ROUTES` ortam değişkeni, varsayılan rota fw | uygulama konteynerleri | Varsayılan rota fw'dir; internete giden paketler fw FORWARD DROP kuralıyla düşer |
 | `network_mode: service:superlink` | fleet-gw, tcpdump | Gateway 10.20.0.10'u sahiplenir; tcpdump tüm edge-gateway trafiğini görür |
 | nginx-unprivileged (uid 101) | fleet-gw | 1024 üstü portlar capability gerektirmez |
 | `restart: unless-stopped` | supernode'lar | SuperLink yeniden başlayınca geri bağlanır; `docker stop` ile (S4) durdurulan düğüm durur |
@@ -195,3 +195,6 @@ Beklenen/gerçekleşen tablosu: `report/tables/scenarios.md` (otomatik). Hipotez
 - Her şey tek laptop CPU'sunda çalışır. Tarama geliştirmeyle eşzamanlı koştu; süre ölçümlerinde gürültü vardır.
 - GRU INT8'de yalnız son FC başı nicemlenir; GRU çekirdeği FP32'dir.
 - μ*, validation üzerinden seçilir.
+- Bölme pencere düzeyindedir: aynı yakalama dosyasının komşu pencereleri train, val ve test'e dağılır. Mutlak skorlar iyimser olabilir; FedAvg/FedProx karşılaştırması aynı bölmeyi kullandığı için daha az etkilenir.
+- İçinde inf/NaN satır olan pencereler sessizce atılır ve `meta.json`'a sayılmaz; sınıf bazında etkisi raporlanmamıştır.
+- S5'te `rogue-nokey` anahtarsızdır (hiç düğüm anahtarı yok); kayıtlı olmayan ama var olan bir anahtarla deneme yapılmadı.
