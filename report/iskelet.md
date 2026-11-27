@@ -51,6 +51,9 @@ Metni kullanıcı yazar. Her başlığın altında yalnız konacak tablo, şekil
 - Açık kaynak flwr Control API'si kimlik doğrulamasızdır; gateway ve loopback yayınıyla hafifletilir.
 - μ* validation üzerinde seçilir; agg zonunun internet çıkışı vardır; SuperNode'lar tüm `data/processed` dizinini bağlar.
 
+- Pencere düzeyinde bölme: aynı yakalamanın komşu pencereleri train/val/test'e dağılabilir; mutlak skorlar iyimserdir (göreli FedAvg–FedProx kıyası etkilenmez). Kanıt: `src/fliot/data.py` `prepare`.
+- inf/NaN içeren pencereler atılır ve `meta.json`'da sayılmaz.
+- S5'te anahtarsız düğüm reddi kanıtlandı; kayıtlı olmayan ama geçerli bir anahtarla bağlanma denenmedi. inference konteynerinin dışarı 443 denemeleri fw'de düşer (kaynak belirlenmedi). Kanıt: `evidence/s8_fw_drops.log`.
 ## 6. Sonuç
 
 - Tablo: `report/tables/scenarios.md` (8 senaryo satırı; geçen ve başarısız sayısı `sonuc` sütunu sayılarak yazılır).
