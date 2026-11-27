@@ -55,18 +55,22 @@ def benchmark(runner, X, batch_sizes=(1, 32, 256), threads=(1, os.cpu_count()), 
     """Time runner(np.ndarray)->np.ndarray. `threads` labels rows and sets torch threads;
     ORT thread count is fixed by the caller's session (call once per thread count)."""
     rows = []
-    for t in threads:
-        torch.set_num_threads(t)
-        for b in batch_sizes:
-            xb = np.ascontiguousarray(X[np.arange(b) % len(X)])
-            for _ in range(warmup):
-                runner(xb)
-            lat = np.empty(iters)
-            for i in range(iters):
-                s = time.perf_counter(); runner(xb); lat[i] = (time.perf_counter() - s) * 1e3
-            p50, p95, p99 = np.percentile(lat, [50, 95, 99])
-            rows.append({"batch": b, "threads": t, "p50_ms": p50, "p95_ms": p95, "p99_ms": p99,
-                         "throughput_sps": b / (lat.mean() / 1e3)})
+    old = torch.get_num_threads()
+    try:
+        for t in threads:
+            torch.set_num_threads(t)
+            for b in batch_sizes:
+                xb = np.ascontiguousarray(X[np.arange(b) % len(X)])
+                for _ in range(warmup):
+                    runner(xb)
+                lat = np.empty(iters)
+                for i in range(iters):
+                    s = time.perf_counter(); runner(xb); lat[i] = (time.perf_counter() - s) * 1e3
+                p50, p95, p99 = np.percentile(lat, [50, 95, 99])
+                rows.append({"batch": b, "threads": t, "p50_ms": p50, "p95_ms": p95, "p99_ms": p99,
+                             "throughput_sps": b / (lat.mean() / 1e3)})
+    finally:
+        torch.set_num_threads(old)
     return rows
 
 

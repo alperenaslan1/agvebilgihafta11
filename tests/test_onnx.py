@@ -55,3 +55,10 @@ def test_cli_end_to_end_fake_results(tmp_path):
     df = pd.read_csv(out / "benchmark.csv")
     assert set(df.variant) == {"torch_fp32", "onnx_fp32", "onnx_int8"} and len(df) == 4 * 3 * 2
     assert {"accuracy", "macro_f1", "size_kb", "int8_quantized_ops", "cpu", "ort_version"} <= set(df.columns)
+
+
+def test_benchmark_restores_torch_threads():
+    old = torch.get_num_threads()
+    t = 1 if old != 1 else 2
+    benchmark(lambda x: x, np.zeros((4, 39), np.float32), batch_sizes=(1,), threads=(t,), warmup=1, iters=2)
+    assert torch.get_num_threads() == old
