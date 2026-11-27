@@ -42,7 +42,7 @@ Rubric altyapı ve kanıt odaklı. Bu yüzden FL yalnızca tek süreçte simüle
 
 - **Donanım:** Windows 11 laptop, 16 GB RAM, yalnız CPU.
 - **Docker:** şu an kurulu değil. WSL2 ve Docker Desktop kurulumu kullanıcı adımıdır (yönetici yetkisi ve lisans onayı gerekir).
-- **Veri:** CICIoT2023 UNB/CIC sitesinden kullanıcı tarafından indirilir. Ham veri ~46M satır. Alt örnekleme şart.
+- **Veri:** CICIoT2023 UNB/CIC sitesinden kullanıcı tarafından indirilir. Ham veri ~39M satır. Alt örnekleme şart.
 - **Süre/kapsam:** ders projesi. Tam deney taraması bir gecede (≤ ~8 saat CPU) bitmeli.
 
 ## 4. Değerlendirilen yaklaşımlar
@@ -77,7 +77,7 @@ Rubric altyapı ve kanıt odaklı. Bu yüzden FL yalnızca tek süreçte simüle
   - Böylece iki model aynı test pencerelerini kullanır ve hiçbir pencere bölme sınırını aşmaz.
 - **Ölçekleme:** `StandardScaler` yalnız train verisiyle fit edilir.
   - `shortcut:` scaler merkezi fit ediliyor; gerçek FL'de federated istatistik gerekir. Raporun sınırlılıklar bölümüne yazılır.
-- **GRU girdisi:** pencere (T=10, 46). Pencere etiketi son satırın etiketidir.
+- **GRU girdisi:** pencere (T=10, 39). Pencere etiketi son satırın etiketidir.
   - **Risk:** CSV satırlarının zaman sıralı olup olmadığı veri adımında doğrulanmalı.
   - Satırlar sıralı değilse GRU yine aynı pencerelerle eğitilir. Raporda "zamansal sıra garanti değil" sınırlılığı olarak açıkça yazılır.
 
@@ -86,8 +86,8 @@ Rubric altyapı ve kanıt odaklı. Bu yüzden FL yalnızca tek süreçte simüle
 - Her bölme seed'e bağlıdır. İstemci başına sınıf histogramı ısı haritası olarak rapora girer.
 
 ### 5.4 Modeller
-- **MLP:** 46 → 128 → 64 → 8, ReLU, dropout 0.2.
-- **GRU:** girdi (T=10, 46), 1 katman, hidden 64, son gizli durum → Linear → 8.
+- **MLP:** 39 → 128 → 64 → 8, ReLU, dropout 0.2.
+- **GRU:** girdi (T=10, 39), 1 katman, hidden 64, son gizli durum → Linear → 8.
 
 ### 5.5 FL eğitimi
 - **Strateji:** Flower `FedAvg` ve `FedProx`. FedProx'ta proximal terim (μ/2‖w−w_global‖²) istemcinin loss'una eklenir.
@@ -192,6 +192,8 @@ fl-iot/
   - 3 dk: canlı birkaç turluk FL + istemci düşürme
   - 2 dk: yetkisiz düğüm reddi + pcap
   - 2 dk: ONNX tahmin + benchmark sonuçları
+
+> **Uygulama notu (2026-11-27):** Kullanıcının indirdiği CICIoT2023 `CSV.zip` sürümünde 39 öznitelik var ve etiket klasör adından geliyor. Bu yüzden 46 olan her yer 39'a çevrildi; veri pcap başına dosyalarda olduğu için GRU pencereleri dosya içi sırayı korur.
 
 ## 6. Builder'a bırakılanlar
 - Kesin Flower sürümü ve buna uygun deployment komutları/bayrakları.

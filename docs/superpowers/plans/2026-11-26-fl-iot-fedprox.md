@@ -26,7 +26,8 @@
 - Tüm komutlar WSL2 Ubuntu'da, bash ile çalışır. Script'ler `.sh` uzantılıdır.
 - Python 3.11. Sürümler `requirements.txt` içinde `==` ile sabitlenir. flwr için en son kararlı 1.x sürümü seçilir ve sürüm README'ye yazılır.
 - Etiket 8 sınıftır. Sıra sabittir: `["Benign","DDoS","DoS","Recon","Web","BruteForce","Spoofing","Mirai"]`. İndeksler bu sıraya göre 0–7.
-- Öznitelik sayısı F=46, pencere uzunluğu T=10, stride=10 (örtüşmesiz).
+- Öznitelik sayısı F=39, pencere uzunluğu T=10, stride=10 (örtüşmesiz).
+- Ham veri düzeni: `data/raw/CSV/<SaldırıKlasörü>/*.pcap.csv` (CICIoT2023 `CSV.zip`, 34 klasör, 169 dosya). CSV'lerde etiket sütunu yok; etiket dosyanın üst klasör adından `map_label` ile türetilir. `MERGED_CSV` kullanılmaz (karıştırılmış, pcap sırası yok).
 - Bölme oranları 0.7 / 0.1 / 0.2 (train/val/test), pencere düzeyinde ve tabakalı. Scaler yalnız train satırlarıyla fit edilir.
 - Simülasyonda N=10 istemci, dağıtık demoda 5 supernode. α ∈ {0.1, 0.5, 1.0} ve `iid`.
 - FL: R=30, E=2, batch 256, SGD lr=0.05, momentum=0.9, tüm istemciler her turda katılır.
@@ -49,7 +50,7 @@
 1. **Ham CSV'de NaN/±inf.** CICIoT2023'te bazı oran sütunlarında inf görülür. Bu satırlar scaler'a girmeden düşürülmeli. Pencere sürekliliği için, inf içeren satır o pencereyi geçersiz kılar. (Task 1'de test)
 2. **α=0.1'de boş veya çok küçük istemci.** Dirichlet bölme her istemciye en az `min_size` pencere vermeli. 1 sınıflı bir istemci eğitimi çökertmemeli. (Task 2 ve Task 5'te test)
 3. **GRU'nun INT8'e çevrilememesi.** `quantize_dynamic` GRU op'unu dönüştürmeyebilir. Benchmark çökmemeli. `int8_quantized_ops` sütunu kaç op'un çevrildiğini, gerekirse 0'ı, yazmalı. (Task 7'de test)
-4. **Çıkarım API'sine bozuk girdi.** Geçersiz JSON, 46 olmayan uzunluk, NaN, 1024'ten büyük batch ve string değerler HTTP 400 dönmeli, süreç ayakta kalmalı. (Task 9'da test)
+4. **Çıkarım API'sine bozuk girdi.** Geçersiz JSON, 39 olmayan uzunluk, NaN, 1024'ten büyük batch ve string değerler HTTP 400 dönmeli, süreç ayakta kalmalı. (Task 9'da test)
 5. **Eğitim ortasında supernode kaybı.** Strateji `accept_failures=True` olmalı. Dağıtıkta `min_fit_clients=3`, `min_available_clients=3`. Tur, kalan istemcilerle tamamlanmalı. (Task 5'te simülasyonda başarısız istemci testi, Task 10'da S4)
 
 ---
@@ -59,16 +60,17 @@
 **Files:**
 - Create: `pyproject.toml`, `requirements.txt`, `.gitignore` (`data/`, `results/`, `evidence/*.pcap`, `deploy/certs/out/`, `.venv/`)
 - Create: `src/fliot/__init__.py`, `src/fliot/data.py`
-- Test: `tests/test_data.py`, `tests/conftest.py` (sentetik CSV fixture: 2 dosya × 200 satır, 46 öznitelik + `label`, 2 sınıf: `BenignTraffic`, `DDoS-ICMP_Flood` blokları; stratify için sınıf başına yeterli pencere)
+- Test: `tests/test_data.py`, `tests/conftest.py` (sentetik fixture: `raw/CSV/Benign_Final/a.pcap.csv` ve `raw/CSV/DDoS-ICMP_Flood/b.pcap.csv`, her biri 200 satır × 39 öznitelik, etiket sütunu yok)
 
 **Interfaces:**
 - Produces:
-  - `CLASSES: list[str]` (Global Constraints'teki sıra), `F=46`, `T=10`
+  - `CLASSES: list[str]` (Global Constraints'teki sıra), `F=39`, `T=10`
   - `map_label(raw: str) -> int`
-  - `read_csv_clean(path: Path) -> pd.DataFrame`: 46 sayısal sütun + `label:int`. Sütun sırası, ilk dosyanın başlığından alınıp `FEATURES` listesine sabitlenir.
+  - `FEATURES: list[str]`: CICIoT2023 `CSV.zip` başlığındaki 39 sütun, başlıktaki sırayla sabit liste (`Header_Length` … `Variance`).
+  - `read_csv_clean(path: Path) -> pd.DataFrame`: `FEATURES` sütunları (float) + `label:int` = `map_label(path.parent.name)`. Başlık `FEATURES` ile uyuşmazsa `ValueError`.
   - `make_windows(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]`: `X: (n,T,F) float32` ve `y_rows: (n,T) int64`. Pencereler dosya içi ardışık satırlardan kurulur, stride=T. NaN veya inf içeren pencere atılır.
   - `label_run_length(labels: np.ndarray) -> float`: ardışık aynı etiket serilerinin ortalama uzunluğu.
-  - `prepare(raw_dir: Path, out_dir: Path, cap_per_class: int = 15000, seed: int = 0) -> dict`. Yazdığı dosyalar:
+  - `prepare(raw_dir: Path, out_dir: Path, cap_per_class: int = 15000, seed: int = 0) -> dict`: `raw_dir.rglob("*.csv")` ile dosyaları bulur. Yazdığı dosyalar:
     - `out_dir/{train,val,test}.npz`: anahtarlar `X`, `y_rows`. Train satırlarıyla fit edilen scaler, üç kümenin hepsine uygulanmış olur.
     - `out_dir/scaler.json`: `mean`, `scale`.
     - `out_dir/meta.json`: sınıf sayımları, `mean_label_run_length`, `n_files`.
@@ -80,7 +82,7 @@
 
 ```python
 @pytest.mark.parametrize("raw,cls", [
-    ("BenignTraffic","Benign"), ("DDoS-ICMP_Flood","DDoS"), ("DoS-UDP_Flood","DoS"),
+    ("BenignTraffic","Benign"), ("Benign_Final","Benign"), ("DDoS-PSHACK_FLOOD","DDoS"), ("DDoS-ICMP_Flood","DDoS"), ("DoS-UDP_Flood","DoS"),
     ("Recon-PortScan","Recon"), ("VulnerabilityScan","Recon"), ("SqlInjection","Web"),
     ("XSS","Web"), ("CommandInjection","Web"), ("Backdoor_Malware","Web"),
     ("Uploading_Attack","Web"), ("BrowserHijacking","Web"),
@@ -94,7 +96,7 @@ def test_map_label_unknown_raises():
 def test_windows_shape_and_no_cross_file(raw_dir):  # 2 dosya × 200 satır
     df = read_csv_clean(next(raw_dir.glob("*.csv")))
     X, y = make_windows(df)
-    assert X.shape == (20, 10, 46) and y.shape == (20, 10) and X.dtype == np.float32
+    assert X.shape == (20, 10, 39) and y.shape == (20, 10) and X.dtype == np.float32
 
 def test_inf_row_drops_only_its_window(raw_dir_with_inf):  # satır 15'te inf
     X, _ = make_windows(read_csv_clean(next(raw_dir_with_inf.glob("*.csv"))))
@@ -105,7 +107,7 @@ def test_prepare_splits_disjoint_and_scaled(raw_dir, tmp_path):
     n = {s: load_split(s, tmp_path)[0].shape[0] for s in ("train","val","test")}
     assert sum(n.values()) == 40 and n["test"] == 8
     Xtr, _ = load_split("train", tmp_path)
-    assert abs(Xtr.reshape(-1, 46).mean()) < 0.1
+    assert abs(Xtr.reshape(-1, 39).mean()) < 0.1
     assert "mean_label_run_length" in meta
 
 def test_prepare_deterministic(raw_dir, tmp_path):
@@ -183,11 +185,11 @@ def test_iid_balanced():
 
 **Interfaces:**
 - Produces:
-  - `MLP(nn.Module)`: 46→128→64→8, ReLU, Dropout(0.2). Girdi `(B,46)`.
-  - `GRUNet(nn.Module)`: `nn.GRU(46, 64, batch_first=True)`, son gizli durum → `Linear(64,8)`. Girdi `(B,10,46)`.
+  - `MLP(nn.Module)`: 39→128→64→8, ReLU, Dropout(0.2). Girdi `(B,39)`.
+  - `GRUNet(nn.Module)`: `nn.GRU(39, 64, batch_first=True)`, son gizli durum → `Linear(64,8)`. Girdi `(B,10,39)`.
   - `build_model(name: str) -> nn.Module`: `name ∈ {"mlp","gru"}`.
   - `as_model_input(X: np.ndarray, y_rows: np.ndarray, name: str) -> tuple[torch.Tensor, torch.Tensor]`:
-    - mlp: `(X.reshape(-1,46), y_rows.reshape(-1))`
+    - mlp: `(X.reshape(-1,39), y_rows.reshape(-1))`
     - gru: `(X, y_rows[:,-1])`
   - `get_weights(model) -> list[np.ndarray]`, `set_weights(model, weights) -> None`. `state_dict` sırası kullanılır.
 
@@ -214,14 +216,14 @@ def test_iid_balanced():
 
 ```python
 def test_mu_zero_equals_plain_training():
-    X, y = torch.randn(512, 46), torch.randint(0, 8, (512,))
+    X, y = torch.randn(512, 39), torch.randint(0, 8, (512,))
     a, b = MLP(), MLP(); b.load_state_dict(a.state_dict())
     train_local(a, X, y, epochs=1, mu=0.0, seed=0)
     train_local(b, X, y, epochs=1, mu=0.0, seed=0)
     assert all(torch.equal(p, q) for p, q in zip(a.parameters(), b.parameters()))
 
 def test_large_mu_keeps_weights_closer():
-    X, y = torch.randn(512, 46), torch.randint(0, 8, (512,))
+    X, y = torch.randn(512, 39), torch.randint(0, 8, (512,))
     base = MLP(); w0 = [p.detach().clone() for p in base.parameters()]
     dist = lambda m: sum(((p - q) ** 2).sum().item() for p, q in zip(m.parameters(), w0))
     a, b = copy.deepcopy(base), copy.deepcopy(base)
@@ -229,11 +231,11 @@ def test_large_mu_keeps_weights_closer():
     assert dist(b) < dist(a)
 
 def test_single_class_client_trains():   # Review Focus 2
-    X, y = torch.randn(64, 46), torch.zeros(64, dtype=torch.long)
+    X, y = torch.randn(64, 39), torch.zeros(64, dtype=torch.long)
     assert np.isfinite(train_local(MLP(), X, y, epochs=1))
 
 def test_evaluate_keys_and_range():
-    r = evaluate(MLP(), torch.randn(100, 46), torch.randint(0, 8, (100,)))
+    r = evaluate(MLP(), torch.randn(100, 39), torch.randint(0, 8, (100,)))
     assert set(r) == {"loss", "accuracy", "macro_f1"} and 0 <= r["macro_f1"] <= 1
 ```
 
@@ -334,7 +336,7 @@ def test_sim_survives_failing_client(tiny_data, tmp_path, monkeypatch):  # Revie
 - [ ] **Step 1: Testleri yaz**
 
 ```python
-@pytest.mark.parametrize("name,shape", [("mlp", (5, 46)), ("gru", (5, 10, 46))])
+@pytest.mark.parametrize("name,shape", [("mlp", (5, 39)), ("gru", (5, 10, 39))])
 def test_parity_random_model(name, shape, tmp_path):
     m = build_model(name).eval(); p = export_onnx(m, name, tmp_path / f"{name}.onnx")
     r = parity(m, p, np.random.randn(*shape).astype(np.float32))
@@ -343,14 +345,14 @@ def test_parity_random_model(name, shape, tmp_path):
 def test_dynamic_batch(tmp_path):
     p = export_onnx(build_model("gru").eval(), "gru", tmp_path / "g.onnx")
     s = ort.InferenceSession(str(p))
-    assert s.run(None, {"x": np.zeros((7, 10, 46), np.float32)})[0].shape == (7, 8)
+    assert s.run(None, {"x": np.zeros((7, 10, 39), np.float32)})[0].shape == (7, 8)
 
 def test_int8_gru_does_not_crash(tmp_path):   # Review Focus 3
     p = export_onnx(build_model("gru").eval(), "gru", tmp_path / "g.onnx")
     q, n = quantize_int8(p); assert q.exists() and n >= 0
 
 def test_benchmark_row_schema():
-    rows = benchmark(lambda x: x, np.zeros((300, 46), np.float32), batch_sizes=(1,), threads=(1,), warmup=1, iters=5)
+    rows = benchmark(lambda x: x, np.zeros((300, 39), np.float32), batch_sizes=(1,), threads=(1,), warmup=1, iters=5)
     assert {"p50_ms", "p95_ms", "throughput_sps"} <= set(rows[0])
 ```
 
@@ -393,7 +395,7 @@ def test_benchmark_row_schema():
 **Interfaces:**
 - Produces:
   - `validate_payload(body: bytes) -> np.ndarray`: geçersizse `ValueError` fırlatır.
-  - Beklenen gövde: `{"features": [[46 float], ...]}`, 1 ≤ n ≤ 1024, tüm değerler sonlu sayı.
+  - Beklenen gövde: `{"features": [[39 float], ...]}`, 1 ≤ n ≤ 1024, tüm değerler sonlu sayı.
   - Sunucu `http.server.ThreadingHTTPServer` üzerinde koşar (stdlib; builder kararı: en az bağımlılık).
   - `POST /predict` cevabı: `200 {"labels":[str], "latency_ms": float}`.
   - Hatalı girdi `400 {"error": str}`, `GET /health` `200` döner.
@@ -404,14 +406,14 @@ def test_benchmark_row_schema():
 
 ```python
 @pytest.mark.parametrize("body", [b"not json", b'{"x":1}', b'{"features":[[1,2]]}',
-    json.dumps({"features": [[float("nan")]*46]}).encode(),
-    json.dumps({"features": [["a"]*46]}).encode(),
-    json.dumps({"features": [[0.0]*46]*1025}).encode(), b'{"features":[]}'])
+    json.dumps({"features": [[float("nan")]*39]}).encode(),
+    json.dumps({"features": [["a"]*39]}).encode(),
+    json.dumps({"features": [[0.0]*39]*1025}).encode(), b'{"features":[]}'])
 def test_bad_payload_rejected(body):          # Review Focus 4
     with pytest.raises(ValueError): validate_payload(body)
 
 def test_good_payload():
-    assert validate_payload(json.dumps({"features": [[0.0]*46]*3}).encode()).shape == (3, 46)
+    assert validate_payload(json.dumps({"features": [[0.0]*39]*3}).encode()).shape == (3, 39)
 
 def test_server_returns_400_and_stays_up(running_server):  # fixture: test thread'inde sahte ONNX ile sunucu
     assert post(running_server, b"junk").status == 400
