@@ -19,15 +19,15 @@
 1. Yönetici PowerShell'de `wsl --install -d Ubuntu` komutunu çalıştır, sonra yeniden başlat.
 2. Docker Desktop'ı kur. Lisans koşullarını onayla. Ayarlar > Resources > WSL integration altında Ubuntu'yu aç.
 3. CICIoT2023 CSV dosyalarını UNB/CIC sitesinden indir. Dosyaları `data/raw/` altına koy (`*.csv`, ~169 dosya).
-4. WSL içinde `cd fl-iot` ile repoya geç. Aşağıdaki tüm komutlar bu kabuktan çalışır.
+4. Git Bash ile `cd fl-iot`. Aşağıdaki tüm komutlar bu kabuktan çalışır.
 
 ## Global Constraints
 
-- Tüm komutlar WSL2 Ubuntu'da, bash ile çalışır. Script'ler `.sh` uzantılıdır.
-- Python 3.11. Sürümler `requirements.txt` içinde `==` ile sabitlenir. flwr için en son kararlı 1.x sürümü seçilir ve sürüm README'ye yazılır.
+- Tüm komutlar Windows'ta Git Bash ile, repo kökünden çalışır. Script'ler `.sh` uzantılıdır. Python, `.venv/Scripts/python` (Windows Python 3.12 venv) ile çağrılır; Docker, Windows `docker` CLI ile (Docker Desktop, WSL2 backend).
+- Python 3.12. Sürümler `requirements.txt` içinde `==` ile sabitlenir. flwr için en son kararlı 1.x sürümü seçilir ve sürüm README'ye yazılır.
 - Etiket 8 sınıftır. Sıra sabittir: `["Benign","DDoS","DoS","Recon","Web","BruteForce","Spoofing","Mirai"]`. İndeksler bu sıraya göre 0–7.
 - Öznitelik sayısı F=39, pencere uzunluğu T=10, stride=10 (örtüşmesiz).
-- Ham veri düzeni: `data/raw/CSV/<SaldırıKlasörü>/*.pcap.csv` (CICIoT2023 `CSV.zip`, 34 klasör, 169 dosya). CSV'lerde etiket sütunu yok; etiket dosyanın üst klasör adından `map_label` ile türetilir. `MERGED_CSV` kullanılmaz (karıştırılmış, pcap sırası yok).
+- Ham veri düzeni: `data/raw/CSV/<SaldırıKlasörü>/*.pcap.csv` (CICIoT2023 `CSV.zip`, 34 klasör, 309 dosya). CSV'lerde etiket sütunu yok; etiket dosyanın üst klasör adından `map_label` ile türetilir. `MERGED_CSV` kullanılmaz (karıştırılmış, pcap sırası yok).
 - Bölme oranları 0.7 / 0.1 / 0.2 (train/val/test), pencere düzeyinde ve tabakalı. Scaler yalnız train satırlarıyla fit edilir.
 - Simülasyonda N=10 istemci, dağıtık demoda 5 supernode. α ∈ {0.1, 0.5, 1.0} ve `iid`.
 - FL: R=30, E=2, batch 256, SGD lr=0.05, momentum=0.9, tüm istemciler her turda katılır.
@@ -472,7 +472,7 @@ Kararlar:
 
 - [ ] **Step 1: `README.md` (Türkçe).** Bölümler:
   - Ön koşullar
-  - Kurulum (`python3.11 -m venv .venv && pip install -r requirements.txt`)
+  - Kurulum (`py -3.12 -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt`)
   - Veri hazırlama
   - Tarama
   - ONNX
