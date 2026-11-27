@@ -99,9 +99,9 @@ Yönetim komutları ana makineden, yalnız loopback üzerinden gider (`127.0.0.1
 
 | Zon | Alt ağ | Konteynerler | İnternet |
 |---|---|---|---|
-| edge | 10.10.0.0/24 | supernode-1..5 = 10.10.0.11–15 | yok (`internal: true`) |
+| edge | 10.10.0.0/24 | supernode-1..5 = 10.10.0.11–15 | yok (varsayılan rota fw, FORWARD DROP) |
 | agg | 10.20.0.0/24 | superlink + fleet-gw + tcpdump = 10.20.0.10 | `internal` değil (bkz. sınırlılıklar) |
-| infer | 10.30.0.0/24 | inference = 10.30.0.10 | yok (`internal: true`) |
+| infer | 10.30.0.0/24 | inference = 10.30.0.10 | yok (varsayılan rota fw, FORWARD DROP) |
 
 `fw` konteyneri her zonda `.254` adresiyle üç zonu birbirine bağlayan tek yönlendiricidir. 10.20.0.11 (ayrı ServerApp) kullanılmaz; ServerApp, SuperLink içinde alt süreç olarak çalışır.
 
@@ -117,7 +117,7 @@ Trafik akışları:
 |---|---|---|---|
 | 1 | Şifreli taşıma (TLS) | Demo CA; SuperLink `--ssl-certfile/--ssl-keyfile/--ssl-ca-certfile`, SuperNode `--root-certificates`; fleet-gw TLS sonlandırır | S6 (iki pcap) |
 | 2 | SuperNode kimlik doğrulama | SuperLink `--enable-supernode-auth`; yalnız kayıtlı 5 ECDSA anahtarı | S5 |
-| 3 | edge ve infer'de internet yok | Compose ağları `internal: true`; SuperNode'larda varsayılan rota yok | S8 (`curl` başarısız) |
+| 3 | edge ve infer'de internet yok | edge ve infer konteynerlerinin varsayılan rotası fw (`ROUTES=default=…254`); fw FORWARD varsayılanı DROP | S8 (`curl` başarısız) |
 | 4 | Zonlar arası en az yetki | fw varsayılan DROP; gateway yol ayrımı; non-root, read-only rootfs, `cap_drop: ALL` | S4, S8 (`iptables -L -v`, FW-DROP) |
 | 5 | Girdi doğrulama | Çıkarım API'si JSON şeklini, tipini, satır sayısını ve sonlu değerleri denetler (400) | `tests/test_inference.py`, S8 |
 
@@ -125,7 +125,7 @@ Trafik akışları:
 
 | Ayar | Yer | Neden |
 |---|---|---|
-| `internal: true` (edge, infer) | compose ağları | Bu zonlardan dışarıya NAT yok; internet çıkışı yok (kontrol noktası 3) |
+| `ROUTES: "default=<fw>"` (edge, infer) | compose `environment` | Tüm çıkış fw'den geçer, internet FORWARD DROP ile düşer (kontrol noktası 3). `internal: true` kullanılmadı: Docker'ın internal ağ kuralları edge→fw köprü trafiğini de düşürüyor (canlı testte görüldü) |
 | agg `internal` değil | compose ağları | Docker, yayın portunu yalnız internal olmayan ağda açar; `127.0.0.1:9093` bunu gerektirir |
 | `ports: 127.0.0.1:9093:9093` | superlink | Control API yalnız ana makine loopback'ine açılır; LAN'a değil |
 | `read_only: true` + `tmpfs: [/tmp]` | tüm servisler | Değişmez kök dosya sistemi; yazma yalnız `/tmp` ve açık mount'larda |
@@ -190,6 +190,7 @@ Beklenen/gerçekleşen tablosu: `report/tables/scenarios.md` (otomatik). Hipotez
 - Web (~2.5 bin pencere) ve BruteForce (~1.3 bin pencere) küçük sınıflardır.
 - `NET_ADMIN` yalnız rota adımında kullanılır, sonra bırakılır. fw konteyneri ise root + `NET_ADMIN` + `NET_RAW` ile çalışır.
 - agg zonu internal değildir (port yayını için); agg'nin internet çıkışı vardır.
+- inference konteyneri dışarıya 443/tcp bağlantısı açmaya çalışıyor (ör. 51.132.193.110; kaynağı belirlenmedi, olası kütüphane telemetrisi). fw bunu düşürür ve S8'deki FW-DROP sayısına girer.
 - Tüm SuperNode'lar `data/processed` dizininin tamamını bağlar; bölümleme fiziksel değil, indeks dosyasıyladır.
 - Her şey tek laptop CPU'sunda çalışır. Tarama geliştirmeyle eşzamanlı koştu; süre ölçümlerinde gürültü vardır.
 - GRU INT8'de yalnız son FC başı nicemlenir; GRU çekirdeği FP32'dir.

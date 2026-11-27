@@ -19,7 +19,7 @@ SCENARIOS = {
     "S3": ("μ duyarlılığı", "Çok büyük μ yakınsamayı yavaşlatır; orta μ en iyi"),
     "S4": ("Docker: 5 istemciden 2'si eğitim ortasında durdurulur", "Eğitim kalan istemcilerle sürer, hata vermez"),
     "S5": ("Yetkisiz / sertifikasız SuperNode", "Bağlantı reddedilir"),
-    "S6": ("TLS açık vs kapalı pcap", "TLS'de ağırlıklar okunamaz; kapalıda gRPC/HTTP2 çerçeveleri görünür"),
+    "S6": ("TLS açık vs kapalı pcap", "TLS kapalıyken HTTP/1.1 `POST /v1/fleet/` istekleri düz metin görünür; TLS'de görünmez"),
     "S7": ("ONNX parity + INT8", "FP32 birebir aynı; INT8 kaybı < 1 puan, gecikme düşer"),
     "S8": ("edge→inference tahmin isteği; edge→internet denemesi", "Tahmin döner (p95 ölçülür); internet erişimi başarısız"),
 }

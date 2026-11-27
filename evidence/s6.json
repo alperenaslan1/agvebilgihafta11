@@ -1,0 +1,12 @@
+{
+  "id": "S6",
+  "expected": "TLS'li pcap'te HTTP istek sat\u0131r\u0131 ve protobuf g\u00f6vdesi okunamaz; TLS'siz pcap'te a\u00e7\u0131k metin g\u00f6r\u00fcn\u00fcr",
+  "actual": "'POST /v1/fleet/' e\u015fle\u015fen sat\u0131r: TLS pcap=0 (2167894 bayt), TLS'siz pcap=363",
+  "passed": true,
+  "artifacts": [
+    "evidence/s6_tls.pcap",
+    "evidence/s6_insecure.pcap",
+    "evidence/s6_tls_run.log",
+    "evidence/s6_insecure_run.log"
+  ]
+}

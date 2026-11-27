@@ -38,7 +38,7 @@
 
   <!-- edge zone -->
   <rect x="40" y="300" width="560" height="170" rx="8" fill="#eaf8ea" stroke="#2e7d32" stroke-width="2"/>
-  <text x="55" y="320" font-weight="bold" fill="#112233">edge-zone 10.10.0.0/24 (internal: internet yok)</text>
+  <text x="55" y="320" font-weight="bold" fill="#112233">edge-zone 10.10.0.0/24 (varsayılan rota fw: internet yok)</text>
   <g fill="#ffffff" stroke="#2e7d32">
     <rect x="55" y="335" width="95" height="48" rx="4"/><rect x="158" y="335" width="95" height="48" rx="4"/>
     <rect x="261" y="335" width="95" height="48" rx="4"/><rect x="364" y="335" width="95" height="48" rx="4"/>
@@ -81,7 +81,7 @@
 
   <!-- infer zone -->
   <rect x="40" y="545" width="880" height="140" rx="8" fill="#fff0e6" stroke="#c55a11" stroke-width="2"/>
-  <text x="55" y="563" font-weight="bold" fill="#112233">infer-zone 10.30.0.0/24 (internal: internet yok)</text>
+  <text x="55" y="563" font-weight="bold" fill="#112233">infer-zone 10.30.0.0/24 (varsayılan rota fw: internet yok)</text>
   <rect x="70" y="580" width="330" height="90" rx="6" fill="#ffffff" stroke="#c55a11"/>
   <text x="80" y="598" font-weight="bold" fill="#111111">inference 10.30.0.10</text>
   <text x="80" y="617" fill="#111111" font-size="12">ONNX Runtime + HTTP API :8000 (POST /predict)</text>
@@ -105,7 +105,7 @@
     <text x="430" y="578" font-weight="bold" font-size="12">Güvenlik kontrol noktaları</text>
     <text x="430" y="594">1 TLS: demo CA, SuperLink-SuperNode şifreli</text>
     <text x="430" y="609">2 Node auth: yalnız kayıtlı 5 ECDSA anahtarı</text>
-    <text x="430" y="624">3 edge ve infer ağları internal: internet yok</text>
+    <text x="430" y="624">3 edge ve infer: varsayılan rota fw, internet DROP</text>
     <text x="430" y="639">4 fw varsayılan DROP, yalnız :9092 ve :8000 açık;</text>
     <text x="442" y="653">gw yol ayrımı; non-root, read-only, cap_drop</text>
     <text x="430" y="668">5 Çıkarım API girdi şekli ve tipini doğrular</text>

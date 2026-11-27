@@ -123,7 +123,7 @@ Rubric altyapı ve kanıt odaklı. Bu yüzden FL yalnızca tek süreçte simüle
                  │ tcpdump sidecar (superlink netns) → pcap      │
                  └───────────────▲───────────────────────────────┘
                                  │ gRPC/TLS :9092 (tek açık kapı)
- ┌──────── edge-zone 10.10.0.0/24 (internal, internet yok) ───────┐
+ ┌──────── edge-zone 10.10.0.0/24 (rota fw, internet yok) ───────┐
  │ supernode-1..5  10.10.0.11–15   (kendi Dirichlet parçası)      │
  └───────────────────────────┬────────────────────────────────────┘
                              │ HTTP :8000 (yalnız tahmin isteği)
@@ -142,7 +142,7 @@ Rubric altyapı ve kanıt odaklı. Bu yüzden FL yalnızca tek süreçte simüle
 - **Güvenlik kontrol noktaları:**
   - (1) SuperLink–SuperNode trafiği TLS ile şifrelenir. Sertifikalar demo CA'sından script ile üretilir.
   - (2) SuperNode kimlik doğrulaması: yetkisiz düğüm reddedilir.
-  - (3) edge-zone `internal: true`, yani internete çıkış yok.
+  - (3) edge ve infer zonlarında internete çıkış yok: varsayılan rota fw, FORWARD DROP. (Uygulama notu: `internal: true` canlı testte edge→fw trafiğini de düşürdüğü için kullanılmadı.)
   - (4) Zonlar arasında yalnız gerekli portlar erişilebilir. Konteynerler non-root kullanıcıyla ve mümkün olanlar read-only dosya sistemiyle çalışır.
   - (5) Çıkarım API'si girdi şeklini ve tipini doğrular.
 - **Kanıt:** pcap dosyaları ve konteyner logları `evidence/` altında toplanır.
@@ -157,7 +157,7 @@ Rubric altyapı ve kanıt odaklı. Bu yüzden FL yalnızca tek süreçte simüle
 | S3 | μ duyarlılığı | Çok büyük μ yakınsamayı yavaşlatır; orta μ en iyi | μ tablosu |
 | S4 | Docker: 5 istemciden 2'si eğitim ortasında durdurulur | Eğitim kalan istemcilerle sürer, hata vermez | superlink logu |
 | S5 | Yetkisiz / sertifikasız SuperNode | Bağlantı reddedilir | log + pcap (başarısız handshake) |
-| S6 | TLS açık vs kapalı pcap | TLS'de ağırlıklar okunamaz; kapalıda gRPC/HTTP2 çerçeveleri görünür | 2 pcap + Wireshark görüntüsü |
+| S6 | TLS açık vs kapalı pcap | TLS kapalıyken HTTP/1.1 `POST /v1/fleet/` istekleri düz metin görünür; TLS'de görünmez | 2 pcap + Wireshark görüntüsü |
 | S7 | ONNX parity + INT8 | FP32 birebir aynı; INT8 kaybı < 1 puan, gecikme düşer | benchmark.csv |
 | S8 | edge→inference tahmin isteği; edge→internet denemesi | Tahmin döner (p95 ölçülür); internet erişimi başarısız | curl çıktısı, log |
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Started as root only to add static routes to the other zones (needs NET_ADMIN).
 # Then drops to uid 10001 with an empty capability bounding set and runs the service.
-# ROUTES="<subnet>=<gateway> ..."; the default route is left alone, so edge/infer stay without internet.
+# ROUTES="<subnet>=<gateway> ..."; "default=<gw>" sets the default route via fw, so edge/infer reach nothing but what fw allows.
 set -eu
 if [ "$(id -u)" = 0 ]; then
   for r in ${ROUTES:-}; do

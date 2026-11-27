@@ -165,7 +165,9 @@ cmd_s6() {
   tls_n=$(grep -a -c "$mark" evidence/s6_tls.pcap || true)
   ins_n=$(grep -a -c "$mark" evidence/s6_insecure.pcap || true)
   size=$(wc -c < evidence/s6_tls.pcap)
-  if [[ $tls_n == 0 && $ins_n -gt 0 && $size -gt 10000 ]]; then passed=true; fi
+  # both 1-round runs must really have finished, otherwise an empty/failed capture would pass vacuously
+  if [[ $tls_n == 0 && $ins_n -gt 0 && $size -gt 10000 && $(grep -c 'Strategy execution finished' evidence/s6_tls_run.log) -gt 0 \
+        && $(grep -c 'Strategy execution finished' evidence/s6_insecure_run.log) -gt 0 ]]; then passed=true; fi
   evidence S6 "$passed" "TLS'li pcap'te HTTP istek satırı ve protobuf gövdesi okunamaz; TLS'siz pcap'te açık metin görünür" \
     "'$mark' eşleşen satır: TLS pcap=$tls_n ($size bayt), TLS'siz pcap=$ins_n" \
     evidence/s6_tls.pcap evidence/s6_insecure.pcap evidence/s6_tls_run.log evidence/s6_insecure_run.log
@@ -200,7 +202,7 @@ EOF
   docker exec -u 10001 supernode-1 curl -sS -m 5 -k https://10.20.0.10:9093/health \
     > evidence/s8_control_from_edge.log 2>&1 && ctrl=açık
   docker exec fw iptables -L FORWARD -v -n > evidence/s8_fw_forward.log 2>&1 || true
-  docker logs fw 2>&1 | grep 'FW-DROP' > evidence/s8_fw_drops.log || true
+  docker logs fw 2>&1 | grep '^FW-DROP [0-9]' > evidence/s8_fw_drops.log || true
   drops=$(wc -l < evidence/s8_fw_drops.log)
   stats=$(tail -n1 evidence/s8_predict.log | "$PY" -c '
 import json, sys

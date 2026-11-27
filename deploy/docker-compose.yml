@@ -1,7 +1,7 @@
 # 3-zone federated-learning demo (spec 5.7). Zones are joined only by the fw container (.254 in each zone).
-#   edge  10.10.0.0/24  supernode-1..5 (.11-.15), internal: no internet
+#   edge  10.10.0.0/24  supernode-1..5 (.11-.15), default route via fw: no internet
 #   agg   10.20.0.0/24  superlink 10.20.0.10 (+ fleet-gw, tcpdump in its netns)
-#   infer 10.30.0.0/24  inference 10.30.0.10, internal: no internet
+#   infer 10.30.0.0/24  inference 10.30.0.10, default route via fw: no internet
 # 10.20.0.11 (separate ServerApp) is intentionally unused: ServerApp runs in SuperLink subprocess isolation.
 # Start with `bash scripts/run_demo.sh up` (it generates certs and registers SuperNode keys first).
 name: fliot-demo
@@ -23,7 +23,7 @@ x-app: &app
 x-supernode: &supernode
   <<: *app
   environment:
-    ROUTES: "10.20.0.0/24=10.10.0.254 10.30.0.0/24=10.10.0.254"   # only zone subnets via fw, no default route
+    ROUTES: "default=10.10.0.254"   # all edge traffic (zones and internet) goes through fw
   restart: unless-stopped                    # rejoin after a SuperLink restart; `docker stop` (S4) still sticks
   depends_on: [fw, fleet-gw]
 
@@ -90,7 +90,7 @@ services:
     container_name: inference
     command: ["python", "/opt/fliot/bin/app.py"]
     environment:
-      ROUTES: "10.10.0.0/24=10.30.0.254"     # replies to the edge go back through fw
+      ROUTES: "default=10.30.0.254"          # replies (and anything else) go through fw
       MODEL_PATH: /models/mlp.onnx
       SCALER_PATH: /data/scaler.json
       HOST: 0.0.0.0
@@ -165,7 +165,7 @@ services:
     container_name: rogue-nocert
     profiles: [rogue]
     environment:
-      ROUTES: "10.20.0.0/24=10.10.0.254"
+      ROUTES: "default=10.10.0.254"
     command: ["flower-supernode", "--superlink", "10.20.0.10:9092", "--max-retries", "3", "--max-wait-time", "25"]
     networks:
       edge: {ipv4_address: 10.10.0.66}
@@ -176,7 +176,7 @@ services:
     container_name: rogue-nokey
     profiles: [rogue]
     environment:
-      ROUTES: "10.20.0.0/24=10.10.0.254"
+      ROUTES: "default=10.10.0.254"
     command: ["flower-supernode", "--superlink", "10.20.0.10:9092", "--root-certificates", "/certs/ca.crt",
               "--max-retries", "3", "--max-wait-time", "25"]
     volumes:
@@ -186,11 +186,9 @@ services:
     depends_on: [fw]
 
 networks:
-  edge:
-    internal: true                           # no NAT to the outside world
+  edge:                                      # not internal: Docker's internal-network DROP rules also block bridged edge->fw traffic; fw is the default gateway instead
     ipam: {config: [{subnet: 10.10.0.0/24}]}
   agg:                                       # not internal: Docker publishes 127.0.0.1:9093 only on non-internal networks
     ipam: {config: [{subnet: 10.20.0.0/24}]}
   infer:
-    internal: true
     ipam: {config: [{subnet: 10.30.0.0/24}]}

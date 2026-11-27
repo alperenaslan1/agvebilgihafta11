@@ -1,0 +1,11 @@
+{
+  "id": "S4",
+  "expected": "E\u011fitim kalan 3 istemciyle 6. tura kadar s\u00fcrer, hata vermez",
+  "actual": "6/6 tur tamamland\u0131; 3. tur ba\u015f\u0131nda supernode-4 ve supernode-5 durduruldu; Received 3 results and 2 failures; model.pt yaz\u0131ld\u0131",
+  "passed": true,
+  "artifacts": [
+    "evidence/s4_run.log",
+    "evidence/s4_superlink.log",
+    "results_demo/fedavg_mlp_a0.1_mu0.0_s0/metrics.csv"
+  ]
+}

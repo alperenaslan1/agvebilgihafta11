@@ -1,0 +1,13 @@
+{
+  "id": "S8",
+  "expected": "edge\u2192inference tahmini d\u00f6ner (p95 \u00f6l\u00e7\u00fcl\u00fcr); edge\u2192internet ve edge\u2192Control API (:9093) ba\u015far\u0131s\u0131z",
+  "actual": "200 istekten 200 ba\u015far\u0131l\u0131; istemci p50=2.02 ms, p95=2.93 ms; sunucu p95=0.362 ms; do\u011fruluk=0.84; edge\u2192internet (curl https://1.1.1.1): engellendi (curl: (28) Connection timed out after 5002 milliseconds ); edge\u219210.20.0.10:9093: engellendi; FW-DROP sat\u0131r\u0131: 128",
+  "passed": true,
+  "artifacts": [
+    "evidence/s8_predict.log",
+    "evidence/s8_internet.log",
+    "evidence/s8_control_from_edge.log",
+    "evidence/s8_fw_forward.log",
+    "evidence/s8_fw_drops.log"
+  ]
+}
