@@ -1,6 +1,7 @@
 """Report tables (Turkish markdown) and figures from results/, evidence/, partitions."""
 import argparse
 import json
+import re
 from pathlib import Path
 
 import matplotlib
@@ -164,7 +165,8 @@ def _evidence(evidence: Path, sid: str):
     if not p.exists():
         return NOT_RUN, "kanıt dosyası yok", ""
     j = json.loads(p.read_text())
-    return ("Geçti" if j["passed"] else "Kaldı"), j["actual"], ", ".join(j.get("artifacts", []))
+    actual = re.sub(r"\x1b\[[0-9;]*m", "", j["actual"])  # drop ANSI colours copied from flwr logs
+    return ("Geçti" if j["passed"] else "Kaldı"), actual, ", ".join(j.get("artifacts", []))
 
 
 def scenario_table(results: Path, evidence: Path) -> pd.DataFrame:
