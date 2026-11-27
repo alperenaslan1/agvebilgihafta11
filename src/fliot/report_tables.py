@@ -215,7 +215,7 @@ def onnx_table(results: Path) -> pd.DataFrame | None:
     if pj.exists():
         par = json.loads(pj.read_text())
         key = out.strategy + "_" + out.model
-        out["parity max|Δ|"] = [f"{par[k]['max_abs_diff']:.2e}" if k in par else "" for k in key]
+        out["parity max abs diff"] = [f"{par[k]['max_abs_diff']:.2e}" if k in par else "" for k in key]
     return out.round(4)
 
 
