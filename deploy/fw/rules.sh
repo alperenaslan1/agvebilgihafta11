@@ -15,4 +15,8 @@ iptables -A FORWARD -j NFLOG --nflog-group 1 --nflog-prefix "FW-DROP "
 iptables -A FORWARD -j DROP
 iptables -L FORWARD -v -n
 
-tcpdump -l -n -i nflog:1 2>&1 | while read -r line; do echo "FW-DROP $line"; done
+# The router must outlive the logger: if the listener dies, keep the container (and its netns/routing) up.
+tcpdump -l -n -i nflog:1 2>&1 | while read -r line; do echo "FW-DROP $line"; done \
+  || echo "FW-DROP listener failed" >&2
+echo "FW-DROP listener exited; fw keeps routing (counters: iptables -L FORWARD -v -n)" >&2
+exec tail -f /dev/null   # busybox-safe "sleep forever"

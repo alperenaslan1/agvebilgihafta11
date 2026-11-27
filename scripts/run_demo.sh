@@ -129,7 +129,8 @@ cmd_s4() {
 }
 
 cmd_s5() {
-  local re='CERTIFICATE_VERIFY_FAILED|SSL|[Cc]ertificate|401|403|[Uu]nauthori|[Rr]egistration|[Aa]ctivat|[Ee]rror|[Ff]ail'
+  local tls_re='CERTIFICATE_VERIFY_FAILED|SSL'   # nocert must fail in the TLS handshake, not on a timeout
+  local re='401|412|[Uu]nauthori|[Rr]egistration|[Aa]ctivat|[Ee]rror|[Ff]ail'
   local e1 e2 ok2xx rej passed=false
   dc --profile rogue up -d --no-deps rogue-nocert rogue-nokey
   sleep 30
@@ -138,14 +139,15 @@ cmd_s5() {
   docker logs superlink > evidence/s5_superlink.log 2>&1 || true
   dc --profile rogue rm -sf rogue-nocert rogue-nokey >/dev/null
   cp evidence/fl_tls.pcap evidence/s5_tls.pcap
-  e1=$(grep -Em1 "$re" evidence/s5_rogue-nocert.log | oneline || true)
+  e1=$(grep -Em1 "$tls_re" evidence/s5_rogue-nocert.log | oneline || true)
   e2=$(grep -Em1 "$re" evidence/s5_rogue-nokey.log | oneline || true)
-  # Gateway access log: any 2xx answer to a rogue IP (10.10.0.66/67) would mean it got in.
+  # Gateway access log: any 2xx answer to a rogue IP (10.10.0.66/67) would mean it got in;
+  # rogue-nokey must actually reach the SuperLink and be refused (412 registration/activation, 401 node-auth).
   ok2xx=$(grep -Ec '^10\.10\.0\.6[67] .*" 2[0-9]{2} ' evidence/s5_fleet_gw.log || true)
-  rej=$(grep -Ec '^10\.10\.0\.67 .*" [45][0-9]{2} ' evidence/s5_fleet_gw.log || true)
-  if [[ -n $e1 && -n $e2 && $ok2xx == 0 ]]; then passed=true; fi
+  rej=$(grep -Ec '^10\.10\.0\.67 .*" (401|412) ' evidence/s5_fleet_gw.log || true)
+  if [[ -n $e1 && -n $e2 && $ok2xx == 0 && $rej -gt 0 ]]; then passed=true; fi
   evidence S5 "$passed" "Sertifikasız ve kayıtsız anahtarlı SuperNode 30 sn içinde bağlanamaz; bağlantı reddedilir" \
-    "rogue-nocert (CA yok): ${e1:-hata satırı yok}; rogue-nokey (kayıtsız anahtar): ${e2:-hata satırı yok}; gateway'de rogue'a 2xx yanıt: $ok2xx, 4xx/5xx ret: $rej" \
+    "rogue-nocert (CA yok, TLS hatası): ${e1:-TLS hata satırı yok}; rogue-nokey (kayıtsız anahtar): ${e2:-hata satırı yok}; gateway'de rogue-nokey'e 401/412 ret: $rej; rogue'lara 2xx yanıt: $ok2xx" \
     evidence/s5_rogue-nocert.log evidence/s5_rogue-nokey.log evidence/s5_fleet_gw.log evidence/s5_superlink.log evidence/s5_tls.pcap
 }
 
