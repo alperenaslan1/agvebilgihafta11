@@ -33,7 +33,7 @@ def validate_payload(body: bytes) -> np.ndarray:
         for v in r:
             if isinstance(v, bool) or not isinstance(v, (int, float)):
                 raise ValueError("values must be numbers")
-            if not math.isfinite(v) or abs(v) > F32_MAX:
+            if abs(v) > F32_MAX or not math.isfinite(v):  # abs first: isfinite overflows on huge ints
                 raise ValueError("values must be finite")
     return np.array(rows, dtype=np.float64)
 

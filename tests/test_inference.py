@@ -50,6 +50,7 @@ def test_classes_mirror():
     json.dumps({"features": [["a"] * 39]}).encode(),
     json.dumps({"features": [[True] * 39]}).encode(),
     json.dumps({"features": [[1e39] * 39]}).encode(),
+    json.dumps({"features": [[10**400] * 39]}).encode(),
     b'{"features":[[' + b"1e999," * 38 + b'1e999]]}',
     json.dumps({"features": [[0.0] * 39] * 1025}).encode(), b'{"features":[]}', b"\xff\xfe"])
 def test_bad_payload_rejected(body):
@@ -82,4 +83,10 @@ def test_routing_and_limits(running_server):
     c.putrequest("POST", "/predict")
     c.endheaders()  # no Content-Length
     assert c.getresponse().status == 400
+    assert req(running_server, "GET", "/health").status == 200
+
+
+def test_huge_int_returns_400(running_server):
+    r = req(running_server, "POST", "/predict", json.dumps({"features": [[10**400] * 39]}).encode())
+    assert r.status == 400
     assert req(running_server, "GET", "/health").status == 200
