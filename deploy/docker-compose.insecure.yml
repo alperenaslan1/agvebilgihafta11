@@ -1,0 +1,20 @@
+# S6 ONLY: same topology with TLS and SuperNode authentication off, to compare pcaps with the TLS run.
+# Used by `scripts/run_demo.sh s6` and torn down right after. Never run the demo with this file otherwise.
+services:
+  superlink:
+    environment: {FL_INSECURE: "1"}
+  fleet-gw:
+    volumes:
+      - ./gw/nginx.insecure.conf:/etc/nginx/nginx.conf:ro
+  tcpdump:
+    entrypoint: ["tcpdump", "-i", "any", "-U", "-w", "/evidence/fl_insecure.pcap", "port", "9092"]
+  supernode-1:
+    environment: {FL_INSECURE: "1"}
+  supernode-2:
+    environment: {FL_INSECURE: "1"}
+  supernode-3:
+    environment: {FL_INSECURE: "1"}
+  supernode-4:
+    environment: {FL_INSECURE: "1"}
+  supernode-5:
+    environment: {FL_INSECURE: "1"}

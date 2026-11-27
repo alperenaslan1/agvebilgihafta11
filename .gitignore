@@ -9,3 +9,6 @@ __pycache__/
 .pytest_cache/
 results_quick/
 results_smoke/
+evidence/*.log
+deploy/inference/model/
+results_demo/

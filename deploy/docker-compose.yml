@@ -1,0 +1,196 @@
+# 3-zone federated-learning demo (spec 5.7). Zones are joined only by the fw container (.254 in each zone).
+#   edge  10.10.0.0/24  supernode-1..5 (.11-.15), internal: no internet
+#   agg   10.20.0.0/24  superlink 10.20.0.10 (+ fleet-gw, tcpdump in its netns)
+#   infer 10.30.0.0/24  inference 10.30.0.10, internal: no internet
+# 10.20.0.11 (separate ServerApp) is intentionally unused: ServerApp runs in SuperLink subprocess isolation.
+# Start with `bash scripts/run_demo.sh up` (it generates certs and registers SuperNode keys first).
+name: fliot-demo
+
+x-hardening: &hardening
+  read_only: true                            # immutable rootfs; state only in tmpfs or explicit mounts
+  tmpfs: [/tmp]                              # FLWR_HOME, HOME, FAB installs, nginx temp files
+  security_opt: ["no-new-privileges:true"]   # no setuid escalation
+  cap_drop: [ALL]                            # each service adds back only what it needs
+
+x-app: &app
+  <<: *hardening
+  build: {context: .., dockerfile: deploy/Dockerfile}
+  image: fliot-app:0.1.0
+  user: "0"                                  # root only for `ip route`; entrypoint.sh drops to uid 10001
+  cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]   # route step + privilege drop; bounding set emptied after
+  init: true                                 # reap ServerApp/ClientApp subprocesses, forward SIGTERM
+
+x-supernode: &supernode
+  <<: *app
+  environment:
+    ROUTES: "10.20.0.0/24=10.10.0.254 10.30.0.0/24=10.10.0.254"   # only zone subnets via fw, no default route
+  restart: unless-stopped                    # rejoin after a SuperLink restart; `docker stop` (S4) still sticks
+  depends_on: [fw, fleet-gw]
+
+services:
+  fw:
+    <<: *hardening
+    build: ./fw
+    image: fliot-fw:0.1.0
+    container_name: fw
+    tmpfs: [/run, /tmp]                      # iptables lock file
+    cap_add: [NET_ADMIN, NET_RAW]            # iptables + NFLOG listener
+    sysctls: {net.ipv4.ip_forward: 1}        # route between the three zones
+    init: true
+    networks:
+      edge: {ipv4_address: 10.10.0.254}
+      agg: {ipv4_address: 10.20.0.254}
+      infer: {ipv4_address: 10.30.0.254}
+
+  superlink:
+    <<: *app
+    container_name: superlink
+    hostname: superlink
+    command: ["/opt/fliot/bin/superlink.sh"]
+    environment:
+      ROUTES: "10.10.0.0/24=10.20.0.254"     # replies to the edge go back through fw
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+      - ./certs/out/server.crt:/certs/server.crt:ro
+      - ./certs/out/server.key:/certs/server.key:ro
+      - ../data/processed:/data/processed:ro # ServerApp evaluates on val/test every round
+      - ../results_demo:/results             # ServerApp writes metrics.csv / model.pt
+    ports: ["127.0.0.1:9093:9093"]           # Control API (via fleet-gw) for the host CLI only
+    networks:
+      agg: {ipv4_address: 10.20.0.10}
+    depends_on: [fw]
+
+  fleet-gw:
+    <<: *hardening
+    image: nginxinc/nginx-unprivileged:1.27-alpine   # runs as uid 101, ports > 1024 need no caps
+    container_name: fleet-gw
+    network_mode: "service:superlink"        # owns 10.20.0.10:9092/9093; SuperLink itself is loopback-only
+    entrypoint: ["nginx", "-g", "daemon off;"]   # skip image init scripts that edit the read-only rootfs
+    volumes:
+      - ./gw/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+      - ./certs/out/server.crt:/certs/server.crt:ro
+      - ./certs/out/server.key:/certs/server.key:ro
+    depends_on: [superlink]
+
+  tcpdump:
+    <<: *hardening
+    build: ./fw                              # same alpine image as fw (has tcpdump)
+    image: fliot-fw:0.1.0
+    container_name: tcpdump
+    network_mode: "service:superlink"        # sees all edge <-> fleet-gw traffic
+    cap_add: [NET_RAW, NET_ADMIN]            # packet capture
+    # -U: flush per packet so pcaps can be copied while the capture runs
+    entrypoint: ["tcpdump", "-i", "any", "-U", "-w", "/evidence/fl_tls.pcap", "port", "9092"]
+    volumes: ["../evidence:/evidence"]
+    depends_on: [superlink]
+
+  inference:
+    <<: *app
+    container_name: inference
+    command: ["python", "/opt/fliot/bin/app.py"]
+    environment:
+      ROUTES: "10.10.0.0/24=10.30.0.254"     # replies to the edge go back through fw
+      MODEL_PATH: /models/mlp.onnx
+      SCALER_PATH: /data/scaler.json
+      HOST: 0.0.0.0
+      PORT: "8000"
+    volumes:
+      - ./inference/model/mlp.onnx:/models/mlp.onnx:ro
+      - ../data/processed/scaler.json:/data/scaler.json:ro
+    networks:
+      infer: {ipv4_address: 10.30.0.10}
+    depends_on: [fw]
+
+  # Each SuperNode mounts only the CA cert and its own private key, plus the shared processed data
+  # (partition indices select its share; see README limitations).
+  supernode-1:
+    <<: *supernode
+    container_name: supernode-1
+    command: ["/opt/fliot/bin/supernode.sh", "0"]
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+      - ./certs/out/supernode-1:/certs/node.key:ro
+      - ../data/processed:/data/processed:ro
+    networks:
+      edge: {ipv4_address: 10.10.0.11}
+
+  supernode-2:
+    <<: *supernode
+    container_name: supernode-2
+    command: ["/opt/fliot/bin/supernode.sh", "1"]
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+      - ./certs/out/supernode-2:/certs/node.key:ro
+      - ../data/processed:/data/processed:ro
+    networks:
+      edge: {ipv4_address: 10.10.0.12}
+
+  supernode-3:
+    <<: *supernode
+    container_name: supernode-3
+    command: ["/opt/fliot/bin/supernode.sh", "2"]
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+      - ./certs/out/supernode-3:/certs/node.key:ro
+      - ../data/processed:/data/processed:ro
+    networks:
+      edge: {ipv4_address: 10.10.0.13}
+
+  supernode-4:
+    <<: *supernode
+    container_name: supernode-4
+    command: ["/opt/fliot/bin/supernode.sh", "3"]
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+      - ./certs/out/supernode-4:/certs/node.key:ro
+      - ../data/processed:/data/processed:ro
+    networks:
+      edge: {ipv4_address: 10.10.0.14}
+
+  supernode-5:
+    <<: *supernode
+    container_name: supernode-5
+    command: ["/opt/fliot/bin/supernode.sh", "4"]
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+      - ./certs/out/supernode-5:/certs/node.key:ro
+      - ../data/processed:/data/processed:ro
+    networks:
+      edge: {ipv4_address: 10.10.0.15}
+
+  # S5 attackers (profile "rogue", never started by `up`).
+  rogue-nocert:                              # no CA cert: cannot verify the SuperLink, TLS must fail
+    <<: *app
+    container_name: rogue-nocert
+    profiles: [rogue]
+    environment:
+      ROUTES: "10.20.0.0/24=10.10.0.254"
+    command: ["flower-supernode", "--superlink", "10.20.0.10:9092", "--max-retries", "3", "--max-wait-time", "25"]
+    networks:
+      edge: {ipv4_address: 10.10.0.66}
+    depends_on: [fw]
+
+  rogue-nokey:                               # has the public CA cert but no registered key: node auth must reject
+    <<: *app
+    container_name: rogue-nokey
+    profiles: [rogue]
+    environment:
+      ROUTES: "10.20.0.0/24=10.10.0.254"
+    command: ["flower-supernode", "--superlink", "10.20.0.10:9092", "--root-certificates", "/certs/ca.crt",
+              "--max-retries", "3", "--max-wait-time", "25"]
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+    networks:
+      edge: {ipv4_address: 10.10.0.67}
+    depends_on: [fw]
+
+networks:
+  edge:
+    internal: true                           # no NAT to the outside world
+    ipam: {config: [{subnet: 10.10.0.0/24}]}
+  agg:                                       # not internal: Docker publishes 127.0.0.1:9093 only on non-internal networks
+    ipam: {config: [{subnet: 10.20.0.0/24}]}
+  infer:
+    internal: true
+    ipam: {config: [{subnet: 10.30.0.0/24}]}

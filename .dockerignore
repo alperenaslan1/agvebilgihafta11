@@ -1,0 +1,9 @@
+# App image build context = repo root; send only what deploy/Dockerfile copies (data/.venv/results stay out).
+*
+!requirements.txt
+!pyproject.toml
+!src/
+!deploy/bin/
+!deploy/inference/app.py
+**/__pycache__
+**/*.egg-info
