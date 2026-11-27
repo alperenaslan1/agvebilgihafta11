@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" font-family="Arial, Helvetica, sans-serif" font-size="13">
+  <title>fl-iot 3 zonlu mimari</title>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker>
+  </defs>
+  <rect width="960" height="700" fill="#ffffff"/>
+  <text x="480" y="26" text-anchor="middle" font-size="18" font-weight="bold" fill="#111111">FedAvg / FedProx IoT demo: 3 zon, fw ve güvenlik kontrol noktaları</text>
+
+  <!-- agg zone -->
+  <rect x="40" y="70" width="880" height="145" rx="8" fill="#eaf2ff" stroke="#2b5cab" stroke-width="2"/>
+  <text x="55" y="90" font-weight="bold" fill="#112233">agg-zone 10.20.0.0/24 (ana makineye yayın: yalnız 127.0.0.1:9093)</text>
+  <rect x="70" y="100" width="400" height="105" rx="6" fill="#ffffff" stroke="#2b5cab"/>
+  <text x="80" y="117" font-weight="bold" fill="#111111">superlink 10.20.0.10 (ortak ağ ad alanı)</text>
+  <rect x="85" y="124" width="170" height="74" rx="4" fill="#fff7e0" stroke="#a67c00"/>
+  <text x="95" y="140" fill="#111111">fleet-gw (nginx, TLS)</text>
+  <text x="95" y="157" fill="#111111" font-size="12">:9092 yalnız /v1/fleet/</text>
+  <text x="95" y="172" fill="#111111" font-size="12">:9093 /v1/control/, /health</text>
+  <text x="95" y="187" fill="#111111" font-size="12">diğer yollar: 403</text>
+  <rect x="285" y="124" width="175" height="74" rx="4" fill="#f4f4f4" stroke="#555555"/>
+  <text x="295" y="140" fill="#111111">flower-superlink</text>
+  <text x="295" y="157" fill="#111111" font-size="12">yalnız 127.0.0.1:9091</text>
+  <text x="295" y="172" fill="#111111" font-size="12">ServerApp: alt süreç</text>
+  <text x="295" y="187" fill="#111111" font-size="12">(10.20.0.11 kullanılmaz)</text>
+  <line x1="255" y1="161" x2="283" y2="161" stroke="#222222" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="500" y="110" width="190" height="50" rx="4" fill="#ffffff" stroke="#555555"/>
+  <text x="510" y="130" fill="#111111" font-size="12">tcpdump (superlink ağında)</text>
+  <text x="510" y="148" fill="#111111" font-size="12">evidence/*.pcap</text>
+  <rect x="780" y="150" width="120" height="48" rx="4" fill="#ffffff" stroke="#2b5cab"/>
+  <text x="840" y="170" text-anchor="middle" fill="#111111">fw</text>
+  <text x="840" y="187" text-anchor="middle" fill="#111111">10.20.0.254</text>
+
+  <!-- host -->
+  <rect x="705" y="38" width="200" height="26" rx="4" fill="#ffffff" stroke="#222222"/>
+  <text x="805" y="56" text-anchor="middle" fill="#111111" font-size="12">ana makine 127.0.0.1:9093</text>
+  <path d="M 705 51 L 120 51 L 120 100 L 150 100 L 150 122" fill="none" stroke="#222222" stroke-width="2.5" stroke-dasharray="7,3" marker-end="url(#ah)"/>
+  <text x="300" y="46" fill="#111111" font-weight="bold" font-size="12">:9093 host loopback→gw (flwr run, supernode register)</text>
+
+  <!-- edge zone -->
+  <rect x="40" y="300" width="560" height="170" rx="8" fill="#eaf8ea" stroke="#2e7d32" stroke-width="2"/>
+  <text x="55" y="320" font-weight="bold" fill="#112233">edge-zone 10.10.0.0/24 (internal: internet yok)</text>
+  <g fill="#ffffff" stroke="#2e7d32">
+    <rect x="55" y="335" width="95" height="48" rx="4"/><rect x="158" y="335" width="95" height="48" rx="4"/>
+    <rect x="261" y="335" width="95" height="48" rx="4"/><rect x="364" y="335" width="95" height="48" rx="4"/>
+    <rect x="467" y="335" width="95" height="48" rx="4"/>
+  </g>
+  <g fill="#111111" text-anchor="middle" font-size="12">
+    <text x="102" y="355">supernode-1</text><text x="102" y="372">10.10.0.11</text>
+    <text x="205" y="355">supernode-2</text><text x="205" y="372">10.10.0.12</text>
+    <text x="308" y="355">supernode-3</text><text x="308" y="372">10.10.0.13</text>
+    <text x="411" y="355">supernode-4</text><text x="411" y="372">10.10.0.14</text>
+    <text x="514" y="355">supernode-5</text><text x="514" y="372">10.10.0.15</text>
+  </g>
+  <text x="55" y="403" fill="#111111" font-size="12">Her SuperNode: kendi Dirichlet bölümü, node-auth özel anahtarı, CA sertifikası.</text>
+  <rect x="55" y="415" width="170" height="42" rx="4" fill="#ffffff" stroke="#2e7d32"/>
+  <text x="140" y="432" text-anchor="middle" fill="#111111" font-size="12">fw 10.10.0.254</text>
+  <text x="140" y="448" text-anchor="middle" fill="#111111" font-size="11">rotalar yalnız fw üzerinden</text>
+  <rect x="240" y="415" width="330" height="42" rx="4" fill="#ffffff" stroke="#b00020" stroke-dasharray="5,3"/>
+  <text x="405" y="432" text-anchor="middle" fill="#111111" font-size="12">S5 saldırganları (profil rogue): 10.10.0.66 sertifikasız,</text>
+  <text x="405" y="448" text-anchor="middle" fill="#111111" font-size="12">10.10.0.67 kayıtsız anahtarlı</text>
+
+  <!-- fw core -->
+  <rect x="660" y="320" width="260" height="120" rx="8" fill="#fde8ec" stroke="#b00020" stroke-width="2"/>
+  <text x="790" y="342" text-anchor="middle" font-weight="bold" fill="#111111">fw (alpine + iptables)</text>
+  <text x="790" y="364" text-anchor="middle" fill="#111111" font-size="12">FORWARD varsayılan DROP</text>
+  <text x="790" y="381" text-anchor="middle" fill="#111111" font-size="12">izin: edge→10.20.0.10:9092</text>
+  <text x="790" y="397" text-anchor="middle" fill="#111111" font-size="12">izin: edge→10.30.0.10:8000</text>
+  <text x="790" y="418" text-anchor="middle" fill="#111111" font-size="12">gerisi: NFLOG "FW-DROP" + DROP</text>
+  <line x1="840" y1="320" x2="840" y2="199" stroke="#555555" stroke-dasharray="3,3"/>
+  <line x1="840" y1="440" x2="840" y2="590" stroke="#555555" stroke-dasharray="3,3"/>
+  <line x1="600" y1="430" x2="658" y2="430" stroke="#555555" stroke-dasharray="3,3"/>
+
+  <!-- flows -->
+  <path d="M 330 335 C 330 280 170 280 170 200" fill="none" stroke="#222222" stroke-width="2.5" marker-end="url(#ah)"/>
+  <text x="215" y="272" fill="#111111" font-weight="bold" font-size="12">HTTPS :9092 (TLS, gRPC yok) edge→gw, fw üzerinden</text>
+  <path d="M 540 384 C 600 500 480 520 400 580" fill="none" stroke="#222222" stroke-width="2.5" marker-end="url(#ah)"/>
+  <text x="560" y="510" fill="#111111" font-weight="bold" font-size="12">HTTP :8000 edge→inference</text>
+  <text x="560" y="526" fill="#111111" font-size="11">(yalnız tahmin isteği)</text>
+  <text x="60" y="492" fill="#b00020" font-weight="bold" font-size="12">✕ edge→internet: engelli</text>
+  <text x="60" y="516" fill="#b00020" font-weight="bold" font-size="12">✕ edge→:9093 (Control): fw DROP</text>
+
+  <!-- infer zone -->
+  <rect x="40" y="545" width="880" height="140" rx="8" fill="#fff0e6" stroke="#c55a11" stroke-width="2"/>
+  <text x="55" y="563" font-weight="bold" fill="#112233">infer-zone 10.30.0.0/24 (internal: internet yok)</text>
+  <rect x="70" y="580" width="330" height="90" rx="6" fill="#ffffff" stroke="#c55a11"/>
+  <text x="80" y="598" font-weight="bold" fill="#111111">inference 10.30.0.10</text>
+  <text x="80" y="617" fill="#111111" font-size="12">ONNX Runtime + HTTP API :8000 (POST /predict)</text>
+  <text x="80" y="635" fill="#111111" font-size="12">girdi şekli ve tipi doğrulanır (400)</text>
+  <text x="80" y="653" fill="#111111" font-size="12">salt okunur kök, uid 10001</text>
+  <rect x="780" y="590" width="120" height="48" rx="4" fill="#ffffff" stroke="#c55a11"/>
+  <text x="840" y="610" text-anchor="middle" fill="#111111">fw</text>
+  <text x="840" y="627" text-anchor="middle" fill="#111111">10.30.0.254</text>
+
+  <!-- checkpoint badges -->
+  <g font-weight="bold" font-size="14" text-anchor="middle" fill="#ffffff">
+    <circle cx="200" cy="262" r="12" fill="#6a1b9a"/><text x="200" y="267">1</text>
+    <circle cx="170" cy="215" r="12" fill="#6a1b9a"/><text x="170" y="220">2</text>
+    <circle cx="590" cy="320" r="12" fill="#6a1b9a"/><text x="590" y="325">3</text>
+    <circle cx="660" cy="320" r="12" fill="#6a1b9a"/><text x="660" y="325">4</text>
+    <circle cx="410" cy="580" r="12" fill="#6a1b9a"/><text x="410" y="585">5</text>
+  </g>
+
+  <!-- legend -->
+  <g fill="#111111" font-size="11">
+    <text x="430" y="578" font-weight="bold" font-size="12">Güvenlik kontrol noktaları</text>
+    <text x="430" y="594">1 TLS: demo CA, SuperLink-SuperNode şifreli</text>
+    <text x="430" y="609">2 Node auth: yalnız kayıtlı 5 ECDSA anahtarı</text>
+    <text x="430" y="624">3 edge ve infer ağları internal: internet yok</text>
+    <text x="430" y="639">4 fw varsayılan DROP, yalnız :9092 ve :8000 açık;</text>
+    <text x="442" y="653">gw yol ayrımı; non-root, read-only, cap_drop</text>
+    <text x="430" y="668">5 Çıkarım API girdi şekli ve tipini doğrular</text>
+  </g>
+  <text x="40" y="697" fill="#555555" font-size="10">Düz ok: veri akışı. Kesikli ok: yalnız yerel yönetim. Kırmızı: engellenen trafik. IP planı: superlink .10, supernode-i .(10+i), inference .10, fw her zonda .254.</text>
+</svg>
