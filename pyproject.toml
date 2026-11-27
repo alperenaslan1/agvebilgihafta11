@@ -13,3 +13,26 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+# flwr imports typer, which uses deprecated click APIs
+filterwarnings = ["ignore:.click.utils.:DeprecationWarning"]
+
+[tool.flwr.app]
+publisher = "fliot"
+
+[tool.flwr.app.components]
+serverapp = "fliot.server_app:app"
+clientapp = "fliot.client_app:app"
+
+[tool.flwr.app.config]
+num-server-rounds = 30
+local-epochs = 2
+model = "mlp"
+strategy = "fedavg"
+mu = 0.0
+scheme = "a0.1"
+seed = 0
+num-clients = 10
+data-dir = "data/processed"
+out-dir = "results"
+min-clients = 10
+eval-split = "val"
